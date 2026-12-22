@@ -1,0 +1,61 @@
+Clarity verification — 22 December 2026, Ubuntu x86-64
+Browser: Google Chrome 159.0.8154.107, Playwright 1.58.2
+Native: Python 3.14.4, Node v22.23.4, npm 10.9.9
+Container: Python 3.13-slim (digest pinned), Docker 29.5.2, Compose 5.1.4
+
+Backend, from backend/ with the project venv:
+  ruff format --check app tests; ruff check app tests
+    Exit 0. Formatted and lint clean.
+  python -m pytest --basetemp "$(mktemp -d /tmp/opencode/clarity-pytest.XXXXXX)"
+    Exit 0. 26 passed. Starlette warns about its TestClient's httpx fallback (test-only).
+    One prior default-temp run hit a transient SQLite disk I/O error during setup;
+    repeat using a fresh explicitly isolated temporary directory passed.
+  python -m pip check
+    Exit 0. No broken requirements.
+  pip-audit --strict -r backend/requirements.txt
+    Exit 0 with final pins. No known vulnerabilities reported. Earlier flagged
+    Starlette/python-dotenv pins were replaced and re-tested.
+
+Frontend, from frontend/:
+  npm ci; npm run lint; npm run typecheck; npm test; npm run build
+    Exit 0. 3 Vitest tests; 1 test file; optimized Vite build generated.
+  npm audit
+    Exit 0. No known vulnerabilities reported, including dev dependencies.
+  CLARITY_BROWSER=/usr/bin/google-chrome CLARITY_EVIDENCE=<output directory> npm run test:e2e
+    Exit 0. 3 Playwright scenarios through the compiled SPA/real API/isolated SQLite.
+    The only injected fixture is inference; no Azure calls occur in these tests.
+    The three-note workflow produced 8 persisted actions after review; 1 completed
+    and 1 due today in the final dashboard scenario. Evidence: screenshots/.
+    Browser coverage at 360, 390, 768, 1024, 1440, 1536 CSS px; routes and long notes.
+    Eight core foreground/background palette pairs measured 6.01:1–15.52:1.
+    These checks and keyboard testing are partial accessibility verification.
+
+Release and persistence:
+  CLARITY_PORT=8180 docker compose up --build -d --wait
+    Exit 0. Healthy, 127.0.0.1:8180->8080, non-root service.
+    GET /api/health -> 200 {"storage":"ok","aiConfigured":false,"provider":"Azure AI Foundry"}.
+  python3 scripts/verify_compose.py
+    Exit 0. Disposable Compose project/volume, separate localhost:8181.
+    Fresh no-key health, empty data, SPA deep link, JSON API 404, preserved draft.
+    An internal test runner staged one synthetic fixture analysis in the isolated
+    volume; ordinary release API confirmed 3 actions and completed one.
+    Compose restart, down, and up retained the confirmed note, actions/completion,
+    project and settings. The script removed its own temporary volume afterwards.
+  Native Uvicorn and Vite; localhost:5173/api/health via proxy returned 200.
+    Same-origin POST/GET/DELETE of a synthetic draft passed; foreign Origin -> 403.
+  Clean local clone at application commit eb19a3469d6b355a88e649e72453cbc6034b68d9:
+    Fresh venv + npm ci; lint, typecheck, 26 Pytest, 3 Vitest, build, 3 Playwright,
+    and isolated Compose at localhost:8182 all passed; worktree remained clean.
+  Production browser, localhost:8180:
+    Empty Today, missing-key settings, capture focus and deep links rendered with
+    zero page errors or external requests. Settings and Today images are in screenshots/.
+  Pre-publication audit:
+    Targeted scan of all Git history blobs against the in-memory Foundry key and
+    credential patterns, and checked for environment files and databases.
+    No matching key, credential pattern or tracked database was found.
+
+Azure live qualification:
+  Existing Azure AI Foundry v1 resource URL + authorised key + DeepSeek-V4-Pro.
+  Synthetic product meeting attempted through the API. Azure 404 DeploymentNotFound
+  confirmed by bounded diagnostic; no completion. No live-sample or model-quality pass.
+  See ../ai-evaluation.md. No keys, endpoints or private notes are in this evidence.

@@ -1,0 +1,91 @@
+# Clarity
+
+Clarity turns notes and pasted transcripts into a reviewed plan. Azure AI Foundry proposes a short summary and evidence-linked actions. You decide what to save, then manage actions from different notes in one workspace.
+
+![Clarity Today on desktop, populated by the deterministic browser verification fixture](docs/evidence/screenshots/today-light-desktop-1440-fixture.png)
+
+The application starts without AI configuration and saves drafts locally. **Live AI qualification is blocked on the reviewer machine:** Azure returned `DeploymentNotFound` for `DeepSeek-V4-Pro`. The screenshot and automated workflow use a test-only provider; the normal application does not. See the [Azure evaluation](docs/ai-evaluation.md) for what actually ran.
+
+## Quick start: Docker
+
+Requires Docker with Compose v2. If you already have a checkout, start at `cp` from the repository root:
+
+```sh
+git clone https://github.com/FRANKD-UX/clarity.git
+cd clarity
+cp -n .env.example .env
+docker compose up --build -d --wait
+curl -fsS http://127.0.0.1:8080/api/health
+```
+
+Open **http://127.0.0.1:8080**. A fresh database has no notes or actions. If port 8080 is taken, set `CLARITY_PORT=8180` in `.env` or prefix Compose commands with `CLARITY_PORT=8180`; open the corresponding port. Expected health without AI: `{"storage":"ok","aiConfigured":false,"provider":"Azure AI Foundry"}`.
+
+### Connect an authorised model
+
+In Azure AI Foundry, use your existing resource and verify **Models + endpoints** shows the intended deployment. In `.env` configure:
+
+| Setting | Value |
+|---|---|
+| `AZURE_AI_BASE_URL` | Resource API URL ending `/openai/v1`, for example `https://YOUR-RESOURCE.openai.azure.com/openai/v1` |
+| `AZURE_AI_API_KEY` | An authorised resource key, server-side only |
+| `AZURE_AI_DEPLOYMENT` | The exact deployment name on that resource; Clarity's intended deployment was `DeepSeek-V4-Pro` |
+
+Run `docker compose up -d --wait` again after changing the environment. `aiConfigured:true` means the values are present and structurally valid. If Process returns deployment not found, check that the deployment really exists on the selected resource. If configuration is rejected, also check the key and v1 endpoint. For timeouts, try a shorter note or adjust `AI_TIMEOUT_SECONDS`; requests are never retried automatically. For SQLite write failures, verify the data directory is writable by the service user. `docker compose down` stops the service and preserves notes; **`down -v` deletes the data**. [Backups and hosting limitations](docs/deployment.md).
+
+### Try the workflow
+
+1. Select **New Note**. Load [Product meeting](samples/01-product-meeting.txt), [Voice transcript](samples/02-voice-transcript.txt), or [Personal brain dump](samples/03-personal-brain-dump.txt). Samples are labelled and never sent automatically. You can optionally create and select a project first.
+2. Save a draft, or select **Process with AI** once a deployment is available. Compare the summary and evidence with the source. “Unassigned” and “No date” are valid; suggestions start unchecked. Edit a candidate, select actions, then save the note and actions.
+3. Repeat for the other samples. Open **All Actions** to filter and sort the combined list, edit an action or mark it complete. **Today** ranks open actions deterministically and shows real totals. Open the source icon for the original note and any human-edited fields. Archive the note and check that its actions and evidence still open. `Ctrl+K` / `Cmd+K` opens workspace search; Enter searches and Escape closes dialogs and mobile navigation.
+
+Date rules: Clarity resolves ISO dates, day–month–year with a written English month, “today,” “tomorrow” and an unmodified weekday after the capture date. Same-day weekdays, numeric slash dates, yearless dates, conflicting cues and vague dates stay unset. Owners and non-default priorities require quoted support; wording still needs human review. See the [sample expectations](samples/expected.md).
+
+## Native Ubuntu development
+
+Requires Python 3.13 or 3.14 with venv and Node 22. Copy `.env.example` to the project root `.env` if needed; leave `DATABASE_URL` unset for `data/clarity.db`.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements-dev.txt
+cd backend
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+In a second terminal at the repository root:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open **http://127.0.0.1:5173**; Vite proxies `/api` to FastAPI. The versioned SQLite schema is set up automatically. Stop both terminals with Ctrl+C.
+
+## Tests
+
+From the root, after installing both sets of dependencies:
+
+```sh
+source .venv/bin/activate
+(cd backend && ruff format --check app tests && ruff check app tests && python -m pytest)
+cd frontend
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+For a preinstalled Chrome, use `CLARITY_BROWSER=/usr/bin/google-chrome npm run test:e2e`. Browser tests start the built app with a temporary SQLite database and inject only the provider boundary. You can set `CLARITY_EVIDENCE` to an absolute output directory to capture screenshots. See the [acceptance matrix](docs/acceptance.md), [test evidence](docs/evidence/test-results.txt), and [delivery log](docs/delivery-log.md).
+
+## Design and engineering
+
+React, TypeScript, Vite and Tailwind power the UI. FastAPI owns validation and state transitions; SQLAlchemy and local SQLite keep a single-user workspace durable with minimal infrastructure. Production builds serve the SPA and API from one container and origin. The direct Foundry adapter sends one bounded request and has no tools or write access. Reviews preserve the AI candidate separately from user edits; confirming a review is atomic and safe to retry. Focus ordering and calendar arithmetic do not require another model call. These choices reflect this project, not the employer’s internal stack. [Architecture and contracts](docs/architecture.md).
+
+OpenCode assisted implementation, documentation, and test execution from the supplied handoff. Frank supplied the brief and approved visual benchmark; final stakeholder acceptance is pending. [AI evaluation](docs/ai-evaluation.md) documents the actual provider error and the separate injected ambiguity test. No real model mistake is claimed without a returned model answer.
+
+Clarity is a local single-user workspace: its database is unencrypted, and only the current note and capture details are sent to Azure when you explicitly process it. Keep the service bound to localhost, protect the database and backup, and keep credentials out of Git and frontend configuration. The MVP does not provide transcription, team sharing or calendar integration. Future improvements could include authenticated collaboration, deduplication across notes with user control, and richer locale-aware date handling.
+
+Software: [MIT](LICENSE). See [asset credits and separate licenses](design/ASSETS.md) for the photograph, fonts, icons and reference artwork.

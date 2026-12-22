@@ -8,6 +8,7 @@ async function shot(page: Page, file: string) {
   await mkdir(evidence, { recursive: true })
   await page.evaluate(() => document.fonts.ready)
   await expect(page.locator('.toast')).toHaveCount(0)
+  await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: join(evidence, `${file}.png`), fullPage: true, animations: 'disabled' })
 }
 
