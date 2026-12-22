@@ -1,0 +1,1 @@
+Um, quick voice note from Frank. I will update the course outline tomorrow, and send it for review. Someone needs to update the website — not sure who yet. Maybe investigate the authentication issue next week? We already fixed the login button, so don't open a task for that. By the way, Sarah joined the call but she didn't volunteer for anything.

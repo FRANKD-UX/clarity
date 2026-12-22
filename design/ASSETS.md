@@ -1,0 +1,6 @@
+# Clarity assets
+
+- **North Star** — stakeholder-supplied original retained byte-for-byte at `design/Clarity Productivity Dashboard UI Showcase.png`. It is a design reference only and is not served by the app.
+- **Dolomites hero** — [Dramatic Dolomites Mountain Peaks in Mist](https://www.pexels.com/photo/dramatic-dolomites-mountain-peaks-in-mist-29078810/) by Gioele Gatto under the [Pexels License](https://www.pexels.com/license/). The [source image](https://images.pexels.com/photos/29078810/pexels-photo-29078810.jpeg?auto=compress&cs=tinysrgb&w=1400) was horizontally flipped, cropped to the upper 580 pixels, resized to 1,280 pixels wide and compressed to WebP. CSS fades the decorative crop into the workspace canvas. The image is distributed as part of the app design; the project’s software license does not replace its license.
+- **Instrument Serif** and **Manrope** — locally bundled via Fontsource, SIL Open Font License 1.1. See [Instrument Serif](https://github.com/google/fonts/tree/main/ofl/instrumentserif) and [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope); the downloaded font packages include their license texts.
+- **Lucide** — [ISC license](https://lucide.dev/license); some icons inherit MIT license from Feather. The open circle Clarity mark is CSS drawn for this app.

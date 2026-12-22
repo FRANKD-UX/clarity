@@ -1,0 +1,5 @@
+Product sync, 22 December. We agreed the release candidate is stable enough for QA; the landing page is already published.
+Sarah will review the API documentation by Friday.
+Thabo must prioritise the integration tests and finish them by 2026-12-24.
+Marketing to prepare a short announcement; no rush.
+We discussed a team meeting on 28 December, but no additional actions were assigned.
