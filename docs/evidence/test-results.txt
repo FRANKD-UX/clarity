@@ -56,8 +56,8 @@ Release and persistence:
   GitHub Actions:
     First run (51047379614) passed backend/frontend checks, then failed to install
     Chromium because ubuntu-latest resolved to Ubuntu 26.04, unsupported by the
-    pinned Playwright. CI now explicitly uses Ubuntu 24.04. See Actions for the
-    run for the final commit.
+    pinned Playwright. On Ubuntu 24.04, run 51048041752 completed successfully,
+    including the three browser scenarios. See Actions for runs by release revision.
 
 Azure live qualification:
   Existing Azure AI Foundry v1 resource URL + authorised key + DeepSeek-V4-Pro.

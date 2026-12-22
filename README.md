@@ -74,11 +74,9 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-npx playwright install chromium
-npm run test:e2e
 ```
 
-For a preinstalled Chrome, use `CLARITY_BROWSER=/usr/bin/google-chrome npm run test:e2e`. Browser tests start the built app with a temporary SQLite database and inject only the provider boundary. You can set `CLARITY_EVIDENCE` to an absolute output directory to capture screenshots. See the [acceptance matrix](docs/acceptance.md), [test evidence](docs/evidence/test-results.txt), and [delivery log](docs/delivery-log.md).
+On Ubuntu 24.04, install the bundled browser with `npx playwright install --with-deps chromium`, then run `npm run test:e2e`. The pinned Playwright does not support installing Chromium on Ubuntu 26.04. If Chrome is already installed there, run `CLARITY_BROWSER=/usr/bin/google-chrome npm run test:e2e` (verified locally). Browser tests start the built app with a temporary SQLite database and inject only the provider boundary. Set `CLARITY_EVIDENCE` to an absolute output directory to capture screenshots. See the [acceptance matrix](docs/acceptance.md), [test evidence](docs/evidence/test-results.txt), and [delivery log](docs/delivery-log.md).
 
 ## Design and engineering
 
