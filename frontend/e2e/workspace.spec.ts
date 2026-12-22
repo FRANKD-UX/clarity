@@ -54,6 +54,7 @@ test('review three notes, organise tasks, inspect archive and capture release ev
   await expect(page.getByRole('heading', { name: 'Frank Academy', exact: true })).toBeVisible()
 
   await newSample(page, '1', 'Development')
+  await expect(page.getByLabel('Note text')).toHaveValue(/Sarah will review/)
   await shot(page, 'capture-light-desktop-1440-sample')
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page).toHaveURL(/\/notes\/[\w-]+$/)

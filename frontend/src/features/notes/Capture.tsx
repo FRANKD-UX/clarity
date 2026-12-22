@@ -79,14 +79,14 @@ export function Capture({ note }: { note?: NoteDetail }) {
     <PageIntro title={record ? 'Edit note' : 'New note'} eyebrow="Capture" description="A place for loose thoughts, meeting notes and transcripts." />
     <form className="editor surface" onSubmit={event => event.preventDefault()}>
       <fieldset disabled={!!mode} className="editor-fields">
-        <label className="editor-title">Note title <span className="muted">· optional</span><input ref={title} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder="Untitled note" maxLength={160} /></label>
+        <label className="editor-title">Note title <span className="muted">· optional</span><input ref={title} value={draft.title} onChange={({ target: { value } }) => setDraft(current => ({ ...current, title: value }))} placeholder="Untitled note" maxLength={160} /></label>
         <div className="field-grid editor-meta">
-          <label>Reference date<input type="date" value={draft.referenceDate} onChange={event => setDraft({ ...draft, referenceDate: event.target.value })} required /></label>
-          <label>Project<ProjectSelect aria-label="Project" projects={projects} existing={note?.projectId} value={draft.projectId ?? ''} onChange={event => setDraft({ ...draft, projectId: event.target.value || null })} /></label>
-          <label>Author <span className="muted">· optional</span><input value={draft.author} onChange={event => setDraft({ ...draft, author: event.target.value })} maxLength={100} placeholder="For “I” or “me”" /></label>
+          <label>Reference date<input type="date" value={draft.referenceDate} onChange={({ target: { value } }) => setDraft(current => ({ ...current, referenceDate: value }))} required /></label>
+          <label>Project<ProjectSelect aria-label="Project" projects={projects} existing={note?.projectId} value={draft.projectId ?? ''} onChange={({ target: { value } }) => setDraft(current => ({ ...current, projectId: value || null }))} /></label>
+          <label>Author <span className="muted">· optional</span><input value={draft.author} onChange={({ target: { value } }) => setDraft(current => ({ ...current, author: value }))} maxLength={100} placeholder="For “I” or “me”" /></label>
         </div>
         <div className="editor-toolbar"><label htmlFor="note-body"><FileText size={16} />Note text</label><label className="sample-control"><span className="sr-only">Load a synthetic sample</span><select value="" onChange={event => fill(event.target.value)}><option value="">Load a synthetic sample</option>{samples.map((sample, i) => <option key={sample.title} value={i + 1}>{sample.title}</option>)}</select></label></div>
-        <textarea ref={body} id="note-body" value={draft.body} onChange={event => setDraft({ ...draft, body: event.target.value })} maxLength={noteLimit * 2} rows={10} placeholder="Paste or write your note here…" spellCheck aria-describedby="capture-privacy capture-count" aria-invalid={count > noteLimit} />
+        <textarea ref={body} id="note-body" value={draft.body} onChange={({ target: { value } }) => setDraft(current => ({ ...current, body: value }))} maxLength={noteLimit * 2} rows={10} placeholder="Paste or write your note here…" spellCheck aria-describedby="capture-privacy capture-count" aria-invalid={count > noteLimit} />
         <div className="editor-foot"><small id="capture-privacy">{demo && 'Use synthetic notes only. '}Only this note and its capture details are sent to Azure when you choose Process with AI.</small><small id="capture-count">{count.toLocaleString('en-GB')} / {noteLimit.toLocaleString('en-GB')}</small></div>
         <ErrorNotice error={count > noteLimit ? `Shorten this note to ${noteLimit.toLocaleString('en-GB')} characters before saving or processing.` : undefined} />
       </fieldset>
