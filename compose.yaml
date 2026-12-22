@@ -1,0 +1,26 @@
+services:
+  clarity:
+    build: .
+    ports:
+      - "127.0.0.1:${CLARITY_PORT:-8080}:8080"
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/clarity.db}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Africa/Johannesburg}
+      AI_PROVIDER: ${AI_PROVIDER:-azure}
+      AZURE_AI_BASE_URL: ${AZURE_AI_BASE_URL:-}
+      AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:-}
+      AZURE_AI_DEPLOYMENT: ${AZURE_AI_DEPLOYMENT:-}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-45}
+      AI_MAX_NOTE_CHARS: ${AI_MAX_NOTE_CHARS:-20000}
+      AI_MAX_COMPLETION_TOKENS: ${AI_MAX_COMPLETION_TOKENS:-2000}
+    volumes:
+      - clarity-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/api/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 4s
+      start_period: 5s
+      retries: 3
+volumes:
+  clarity-data:
