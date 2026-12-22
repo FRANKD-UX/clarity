@@ -67,7 +67,7 @@ class Task(Base, Record):
         Index("tasks_status_due", "status", "dueDate"),
         CheckConstraint("priority IN ('high','medium','low')"),
         CheckConstraint(
-            "(status = 'open' AND completedAt IS NULL) OR (status = 'completed' AND completedAt IS NOT NULL)"
+            "(status = 'open' AND \"completedAt\" IS NULL) OR (status = 'completed' AND \"completedAt\" IS NOT NULL)"
         ),
     )
     noteId: Mapped[str] = mapped_column(ForeignKey("notes.id"), index=True)

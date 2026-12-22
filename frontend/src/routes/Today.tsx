@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarDays, CircleCheck, ClipboardCheck, FilePenLine, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useWorkspace } from '../app/context'
+import { useDemo } from '../app/demo'
 import { Empty, ErrorNotice, Loading } from '../components/ui'
 import { NoteList } from '../features/notes/NoteList'
 import { TaskList } from '../features/tasks/TaskList'
@@ -10,6 +11,7 @@ import { useResource } from '../lib/hooks'
 
 export function Today() {
   const { settings, today, version } = useWorkspace()
+  const { demo } = useDemo()
   const { data, error, retry } = useResource<Dashboard>(`/dashboard?day=${today}`, version, true)
   return <div className="today-page">
     <header className="today-header"><p className="today-date">{formatDate(data?.asOf ?? today, true)}</p><h1>{greeting(settings.timezone)}, {settings.displayName}.</h1><p>Turn your thoughts into clear actions.</p></header>
@@ -29,7 +31,7 @@ export function Today() {
         </>}
       </div>
       <aside className="today-rail">
-        <section className="capture-card"><h2><Sparkles size={20} />Capture a new note</h2><p>Paste your notes, meeting summary or a voice transcript, and let AI organise it for you.</p>
+        <section className="capture-card"><h2><Sparkles size={20} />Capture a new note</h2><p>{demo ? <>Open one of the three synthetic notes in your <Link className="inline-link" to="/inbox">Inbox</Link>, or try a sample of your own.</> : 'Paste your notes, meeting summary or a voice transcript, and let AI organise it for you.'}</p>
           <div className="capture-links"><Link className="button primary" to="/notes/new?focus=body"><Sparkles size={17} />Process with AI</Link><Link className="button" to="/notes/new"><FilePenLine size={17} />Write a note</Link></div>
         </section>
         <section className="recent-section"><div className="section-head"><h2>Recent notes</h2><Link className="inline-link" to="/inbox?tab=all">View all <ArrowRight size={16} /></Link></div>

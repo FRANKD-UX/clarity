@@ -27,7 +27,7 @@ jobs:
         run: |
           ruff format --check app tests
           ruff check app tests
-          python -m pytest
+      - run: bash scripts/verify_databases.sh
       - working-directory: frontend
         run: |
           npm ci

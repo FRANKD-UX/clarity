@@ -4,7 +4,7 @@ Clarity turns notes and pasted transcripts into a reviewed plan. Azure AI Foundr
 
 ![Clarity Today on desktop, populated by the deterministic browser verification fixture](docs/evidence/screenshots/today-light-desktop-1440-fixture.png)
 
-The application starts without AI configuration and saves drafts locally. **Live AI qualification is blocked on the reviewer machine:** Azure returned `DeploymentNotFound` for `DeepSeek-V4-Pro`. The screenshot and automated workflow use a test-only provider; the normal application does not. See the [Azure evaluation](docs/ai-evaluation.md) for what actually ran.
+**Public demo: deployment pending.** The M6 candidate has passed live Azure extraction on all three synthetic notes through the local HTTPS browser and PostgreSQL. Render and Neon still require account authorisation. See the [M6 status and evidence](docs/m6-qualification.md) and [hosting runbook](docs/m6-hosting.md). The screenshot above uses a test-only provider; the normal application does not.
 
 ## Quick start: Docker
 
@@ -28,7 +28,8 @@ In Azure AI Foundry, use your existing resource and verify **Models + endpoints*
 |---|---|
 | `AZURE_AI_BASE_URL` | Resource API URL ending `/openai/v1`, for example `https://YOUR-RESOURCE.openai.azure.com/openai/v1` |
 | `AZURE_AI_API_KEY` | An authorised resource key, server-side only |
-| `AZURE_AI_DEPLOYMENT` | The exact deployment name on that resource; Clarity's intended deployment was `DeepSeek-V4-Pro` |
+| `AZURE_AI_DEPLOYMENT` | The exact deployment name on that resource. The M6 live runs used the existing `gpt-chat-latest` deployment. |
+| `AZURE_AI_JSON_MODE` | `true` for the verified `gpt-chat-latest` deployment; leave false for a deployment that cannot accept JSON-object mode. |
 
 Run `docker compose up -d --wait` again after changing the environment. `aiConfigured:true` means the values are present and structurally valid. If Process returns deployment not found, check that the deployment really exists on the selected resource. If configuration is rejected, also check the key and v1 endpoint. For timeouts, try a shorter note or adjust `AI_TIMEOUT_SECONDS`; requests are never retried automatically. For SQLite write failures, verify the data directory is writable by the service user. `docker compose down` stops the service and preserves notes; **`down -v` deletes the data**. [Backups and hosting limitations](docs/deployment.md).
 
@@ -82,7 +83,9 @@ On Ubuntu 24.04, install the bundled browser with `npx playwright install --with
 
 React, TypeScript, Vite and Tailwind power the UI. FastAPI owns validation and state transitions; SQLAlchemy and local SQLite keep a single-user workspace durable with minimal infrastructure. Production builds serve the SPA and API from one container and origin. The direct Foundry adapter sends one bounded request and has no tools or write access. Reviews preserve the AI candidate separately from user edits; confirming a review is atomic and safe to retry. Focus ordering and calendar arithmetic do not require another model call. These choices reflect this project, not the employer’s internal stack. [Architecture and contracts](docs/architecture.md).
 
-OpenCode assisted implementation, documentation, and test execution from the supplied handoff. Frank supplied the brief and approved visual benchmark; final stakeholder acceptance is pending. [AI evaluation](docs/ai-evaluation.md) documents the actual provider error and the separate injected ambiguity test. No real model mistake is claimed without a returned model answer.
+SQLite remains the local default. Public-demo mode requires a dedicated PostgreSQL database with verified TLS, isolates reviewer sessions in separate schemas, and persists request/token budgets in PostgreSQL. The demo uses synthetic samples, 24-hour browser sessions, and an operator-controlled AI switch that defaults to off. [Controls and deployment](docs/m6-hosting.md).
+
+OpenCode assisted implementation, documentation, and test execution from the supplied handoff. Frank supplied the brief and approved visual benchmark; final stakeholder acceptance is pending. The [M6 evaluation](docs/m6-qualification.md#live-azure-evaluation) documents actual responses, including an omitted named-department owner and the prompt correction. The [earlier M0–M5 evaluation](docs/ai-evaluation.md) is retained as historical evidence.
 
 Clarity is a local single-user workspace: its database is unencrypted, and only the current note and capture details are sent to Azure when you explicitly process it. Keep the service bound to localhost, protect the database and backup, and keep credentials out of Git and frontend configuration. The MVP does not provide transcription, team sharing or calendar integration. Future improvements could include authenticated collaboration, deduplication across notes with user control, and richer locale-aware date handling.
 

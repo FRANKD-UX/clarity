@@ -14,7 +14,8 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && groupadd --system clarity && useradd --system --gid clarity --no-create-home clarity \
     && install -d -o clarity -g clarity -m 0700 /data
 COPY backend/app ./app
+COPY samples/*.txt /opt/clarity/samples/
 COPY --from=web /build/frontend/dist /opt/clarity/frontend/dist
 USER clarity
 EXPOSE 8080
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8080}\" --no-access-log"]

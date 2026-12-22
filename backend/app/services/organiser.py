@@ -1,9 +1,9 @@
 from datetime import date
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, or_, select
 
 from ..models import Note, Project, Task
-from ..repository import contains
+from ..repository import contains, fold
 
 PRIORITY_ORDER = case((Task.priority == "high", 0), (Task.priority == "medium", 1), else_=2)
 
@@ -54,9 +54,7 @@ def task_query(
         query = query.where(due_condition(due, as_of))
     if owner:
         query = query.where(
-            Task.owner.is_(None)
-            if owner == "none"
-            else func.casefold(Task.owner) == owner.casefold()
+            Task.owner.is_(None) if owner == "none" else fold(Task.owner) == owner.casefold()
         )
     if q:
         matches = [

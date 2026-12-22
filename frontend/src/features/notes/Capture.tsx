@@ -5,6 +5,7 @@ import product from '../../../../samples/01-product-meeting.txt?raw'
 import voice from '../../../../samples/02-voice-transcript.txt?raw'
 import personal from '../../../../samples/03-personal-brain-dump.txt?raw'
 import { useWorkspace } from '../../app/context'
+import { useDemo } from '../../app/demo'
 import { BackLink, Confirm, ErrorNotice, Loading, PageIntro, ProjectSelect } from '../../components/ui'
 import { api, ApiError, messageOf, notePath, segment, type Draft, type Health, type NoteDetail } from '../../lib/api'
 import { useResource, useUnsaved } from '../../lib/hooks'
@@ -17,6 +18,7 @@ const samples = [
 
 export function Capture({ note }: { note?: NoteDetail }) {
   const { today, projects, changed } = useWorkspace()
+  const { noteLimit, demo } = useDemo()
   const location = useLocation()
   const params = new URLSearchParams(location.search)
   const navigate = useNavigate()
@@ -39,7 +41,7 @@ export function Capture({ note }: { note?: NoteDetail }) {
   useEffect(() => { (focusBody ? body.current : title.current)?.focus() }, [focusBody])
 
   async function save(action: 'save' | 'process', allowed = false) {
-    if (mode || count > 20000) return
+    if (mode || count > noteLimit) return
     if (action === 'process' && !draft.body.trim()) { setError('Paste or write a note before processing.'); body.current?.focus(); return }
     if (!draft.referenceDate) { setError('Choose a reference date.'); return }
     if (record?.state === 'review' && dirty && !allowed) { setConfirmEdit(action); return }
@@ -84,15 +86,15 @@ export function Capture({ note }: { note?: NoteDetail }) {
           <label>Author <span className="muted">· optional</span><input value={draft.author} onChange={event => setDraft({ ...draft, author: event.target.value })} maxLength={100} placeholder="For “I” or “me”" /></label>
         </div>
         <div className="editor-toolbar"><label htmlFor="note-body"><FileText size={16} />Note text</label><label className="sample-control"><span className="sr-only">Load a synthetic sample</span><select value="" onChange={event => fill(event.target.value)}><option value="">Load a synthetic sample</option>{samples.map((sample, i) => <option key={sample.title} value={i + 1}>{sample.title}</option>)}</select></label></div>
-        <textarea ref={body} id="note-body" value={draft.body} onChange={event => setDraft({ ...draft, body: event.target.value })} maxLength={40000} rows={10} placeholder="Paste or write your note here…" spellCheck aria-describedby="capture-privacy capture-count" aria-invalid={count > 20000} />
-        <div className="editor-foot"><small id="capture-privacy">Only this note and its capture details are sent to Azure when you choose Process with AI.</small><small id="capture-count">{count.toLocaleString('en-GB')} / 20,000</small></div>
-        <ErrorNotice error={count > 20000 ? 'Shorten this note to 20,000 characters before saving or processing.' : undefined} />
+        <textarea ref={body} id="note-body" value={draft.body} onChange={event => setDraft({ ...draft, body: event.target.value })} maxLength={noteLimit * 2} rows={10} placeholder="Paste or write your note here…" spellCheck aria-describedby="capture-privacy capture-count" aria-invalid={count > noteLimit} />
+        <div className="editor-foot"><small id="capture-privacy">{demo && 'Use synthetic notes only. '}Only this note and its capture details are sent to Azure when you choose Process with AI.</small><small id="capture-count">{count.toLocaleString('en-GB')} / {noteLimit.toLocaleString('en-GB')}</small></div>
+        <ErrorNotice error={count > noteLimit ? `Shorten this note to ${noteLimit.toLocaleString('en-GB')} characters before saving or processing.` : undefined} />
       </fieldset>
-      {health.data?.aiConfigured === false && <p className="callout">AI is not configured. You can still capture and save drafts. <Link to="/settings">View setup guidance</Link>.</p>}
+      {health.data?.aiConfigured === false && <p className="callout">{demo ? 'AI is unavailable in this demo. You can still save drafts.' : <>AI is not configured. You can still capture and save drafts. <Link to="/settings">View setup guidance</Link>.</>}</p>}
       <ErrorNotice error={error} retry={retry && !mode ? () => void save('process') : undefined} />
       {mode === 'process' && <Loading text="Reading your note…" />}
-      <div className="form-actions"><button type="button" className="button" onClick={() => void save('save')} disabled={!!mode || count > 20000}><Bookmark size={16} />{mode === 'save' ? 'Saving…' : 'Save draft'}</button>
-        <button className="button primary" type="button" onClick={() => void save('process')} disabled={!!mode || count > 20000 || !draft.body.trim()}><Sparkles size={17} />{mode === 'process' ? 'Processing…' : 'Process with AI'}</button></div>
+      <div className="form-actions"><button type="button" className="button" onClick={() => void save('save')} disabled={!!mode || count > noteLimit}><Bookmark size={16} />{mode === 'save' ? 'Saving…' : 'Save draft'}</button>
+        <button className="button primary" type="button" onClick={() => void save('process')} disabled={!!mode || count > noteLimit || !draft.body.trim() || (demo && health.data?.aiConfigured === false)}><Sparkles size={17} />{mode === 'process' ? 'Processing…' : 'Process with AI'}</button></div>
     </form>
     {confirmEdit && <Confirm title="Replace this analysis?" text="Changing the original note discards the existing analysis. You can process the updated note again." action="Update original" onClose={() => setConfirmEdit(undefined)} onConfirm={() => void save(confirmEdit, true)} />}
     {replaceSample && <Confirm title="Replace this note text?" text="Loading the sample replaces the current editor text, title, author and reference date." action="Load sample" onClose={() => setReplaceSample(undefined)} onConfirm={() => { replaceSample.run(); setReplaceSample(undefined) }} />}

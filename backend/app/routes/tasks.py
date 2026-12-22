@@ -31,7 +31,7 @@ def index(
     q: Annotated[str | None, Query(max_length=200)] = None,
     sort: Literal["due", "priority", "newest"] = "due",
 ) -> list[TaskOutput]:
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         return tasks(
             session,
             task_query(
@@ -49,13 +49,13 @@ def index(
 
 @router.get("/{identifier}")
 def detail(identifier: str, request: Request) -> TaskOutput:
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         return single(session, identifier)
 
 
 @router.patch("/{identifier}")
 def edit(identifier: str, data: TaskUpdate, request: Request) -> TaskOutput:
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         task = get(session, Task, identifier)
         values = data.model_dump(exclude_unset=True)
         assign_project(session, values.get("projectId", task.projectId), task.projectId)
@@ -77,7 +77,7 @@ def edit(identifier: str, data: TaskUpdate, request: Request) -> TaskOutput:
 
 @router.delete("/{identifier}", status_code=204)
 def delete(identifier: str, request: Request) -> Response:
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         session.delete(get(session, Task, identifier))
         session.commit()
     return Response(status_code=204)

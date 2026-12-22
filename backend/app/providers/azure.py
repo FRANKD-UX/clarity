@@ -1,7 +1,8 @@
+import asyncio
 import json
+import logging
 import re
 from dataclasses import asdict
-from time import monotonic
 
 import httpx
 
@@ -10,6 +11,16 @@ from ..services.extraction import bad_result
 from ..services.prompts import SYSTEM_PROMPT
 
 MAX_HTTP_BYTES = 256000
+log = logging.getLogger("clarity.inference")
+
+
+def note_payload(context):
+    return json.dumps(asdict(context), default=str, ensure_ascii=False)
+
+
+def input_reservation(context):
+    # Byte-level upper bound for the visible prompt plus a chat framing allowance.
+    return len(SYSTEM_PROMPT.encode("utf-8")) + len(note_payload(context).encode("utf-8")) + 256
 
 
 class AzureProvider:
@@ -33,16 +44,58 @@ class AzureProvider:
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {
                     "role": "user",
-                    "content": json.dumps(asdict(context), default=str, ensure_ascii=False),
+                    "content": note_payload(context),
                 },
             ],
             "max_completion_tokens": self.config.token_limit,
             "stream": False,
         }
-        deadline = monotonic() + self.config.timeout
+        if self.config.json_mode:
+            request["response_format"] = {"type": "json_object"}
         try:
-            with httpx.Client(timeout=self.config.timeout, trust_env=False) as client:
-                with client.stream(
+            content = asyncio.run(self.fetch(request))
+        except (TimeoutError, httpx.TimeoutException):
+            raise Problem(
+                504,
+                "AI_TIMEOUT",
+                "The AI took too long. Your note is saved; retry or shorten the note.",
+                True,
+            ) from None
+        except httpx.HTTPError:
+            raise Problem(
+                502,
+                "AI_UNAVAILABLE",
+                "Could not reach Azure. Your note is saved; check connectivity and retry.",
+                True,
+            ) from None
+        try:
+            payload = json.loads(content)
+            usage = payload.get("usage") or {}
+            if (
+                type(usage.get("prompt_tokens")) is int
+                and type(usage.get("completion_tokens")) is int
+            ):
+                log.info(
+                    "Azure token usage input=%d output=%d",
+                    usage["prompt_tokens"],
+                    usage["completion_tokens"],
+                )
+            choice = payload["choices"][0]
+            if choice["finish_reason"] != "stop":
+                raise bad_result(
+                    "The AI did not finish a complete response. Your note is saved; retry or shorten the note."
+                )
+            answer = choice["message"]["content"]
+            if not isinstance(answer, str):
+                raise bad_result()
+            return re.sub(r"^\s*<think>.*?</think>\s*", "", answer, count=1, flags=re.DOTALL)
+        except (ValueError, IndexError, KeyError, TypeError, AttributeError):
+            raise bad_result() from None
+
+    async def fetch(self, request):
+        async with asyncio.timeout(self.config.timeout):
+            async with httpx.AsyncClient(timeout=self.config.timeout, trust_env=False) as client:
+                async with client.stream(
                     "POST",
                     f"{self.config.base_url}/chat/completions",
                     headers={"api-key": self.config.key},
@@ -75,35 +128,8 @@ class AzureProvider:
                             True,
                         )
                     content = bytearray()
-                    for chunk in response.iter_bytes():
-                        if monotonic() > deadline:
-                            raise httpx.TimeoutException("Inference deadline elapsed")
+                    async for chunk in response.aiter_bytes():
                         if len(content) + len(chunk) > MAX_HTTP_BYTES:
                             raise bad_result()
                         content.extend(chunk)
-        except httpx.TimeoutException:
-            raise Problem(
-                504,
-                "AI_TIMEOUT",
-                "The AI took too long. Your note is saved; retry or shorten the note.",
-                True,
-            ) from None
-        except httpx.HTTPError:
-            raise Problem(
-                502,
-                "AI_UNAVAILABLE",
-                "Could not reach Azure. Your note is saved; check connectivity and retry.",
-                True,
-            ) from None
-        try:
-            choice = json.loads(content)["choices"][0]
-            if choice["finish_reason"] != "stop":
-                raise bad_result(
-                    "The AI did not finish a complete response. Your note is saved; retry or shorten the note."
-                )
-            answer = choice["message"]["content"]
-            if not isinstance(answer, str):
-                raise bad_result()
-            return re.sub(r"^\s*<think>.*?</think>\s*", "", answer, count=1, flags=re.DOTALL)
-        except (ValueError, IndexError, KeyError, TypeError):
-            raise bad_result() from None
+                    return content

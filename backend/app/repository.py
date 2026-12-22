@@ -1,12 +1,32 @@
 from sqlalchemy import func, select
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.sql.functions import FunctionElement
+from sqlalchemy.types import String
 
 from .errors import Problem
 from .models import Note, Project, Settings, Task
 from .schemas import NoteDetail, NoteOutput, ProjectOutput, TaskOutput
 
 
+class fold(FunctionElement):
+    type = String()
+    inherit_cache = True
+
+
+@compiles(fold, "sqlite")
+def sqlite_fold(element, compiler, **kw):
+    (column,) = element.clauses
+    return f"casefold({compiler.process(column, **kw)})"
+
+
+@compiles(fold, "postgresql")
+def postgres_fold(element, compiler, **kw):
+    (column,) = element.clauses
+    return f"replace(replace(lower({compiler.process(column, **kw)}), 'ß', 'ss'), 'ς', 'σ')"
+
+
 def contains(column, value):
-    return func.instr(func.casefold(column), value.casefold()) > 0
+    return func.strpos(fold(column), value.casefold()) > 0
 
 
 def get(session, model, identifier):

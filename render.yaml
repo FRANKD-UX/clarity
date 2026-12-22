@@ -1,0 +1,25 @@
+services:
+  - type: web
+    runtime: docker
+    name: clarity-organiser
+    plan: free
+    region: virginia
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/ready
+    envVars:
+      - key: APP_ENV
+        value: demo
+      - key: DATABASE_URL
+        sync: false
+      - key: AZURE_AI_BASE_URL
+        sync: false
+      - key: AZURE_AI_API_KEY
+        sync: false
+      - key: AZURE_AI_DEPLOYMENT
+        value: gpt-chat-latest
+      - key: AZURE_AI_JSON_MODE
+        value: "true"
+      - key: AI_MAX_COMPLETION_TOKENS
+        value: "1200"
+      - key: AI_TIMEOUT_SECONDS
+        value: "45"

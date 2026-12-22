@@ -10,7 +10,7 @@ from ..models import uid
 from ..schemas import Analysis, Candidate, Points, Priority, Summary, Title
 from .dates import resolve_deadline
 
-PROMPT_VERSION = "clarity-extract-1"
+PROMPT_VERSION = "clarity-extract-2"
 MAX_OUTPUT_BYTES = 64000
 HIGH_CUE = r"urgent(?:ly)?|high priority|must (?:be )?prioriti[sz](?:e|ed)|top priority|asap"
 LOW_CUE = r"low priority|no rush|not urgent|when you have time"

@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+import os
 from threading import Event
 
 import pytest
@@ -12,10 +13,16 @@ from app.routes import tasks, workspace
 from tests.support import PRODUCT, VOICE, FixtureProvider, action, result
 
 
-@pytest.fixture
-def config(tmp_path):
+@pytest.fixture(
+    params=["sqlite", "postgresql"] if os.getenv("CLARITY_TEST_POSTGRES") else ["sqlite"]
+)
+def config(tmp_path, request):
     config = Config()
-    config.database = f"sqlite:///{tmp_path}/workspace.db"
+    config.database = (
+        request.getfixturevalue("pg_database")
+        if request.param == "postgresql"
+        else f"sqlite:///{tmp_path}/workspace.db"
+    )
     config.configured = False
     return config
 
@@ -110,15 +117,26 @@ def test_revision_selection_atomicity_idempotency_and_deleted_task(client, monke
     payload = confirmation(note, selected)
     # Force a real SQLite insert failure after the note update is staged.
     engine = client.app.state.db.engine
+    postgres = engine.dialect.name == "postgresql"
     with engine.begin() as connection:
-        connection.exec_driver_sql(
-            "CREATE TRIGGER test_fail BEFORE INSERT ON tasks BEGIN SELECT RAISE(ABORT, 'test'); END"
-        )
+        if postgres:
+            connection.exec_driver_sql(
+                "CREATE FUNCTION test_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test'; END $$"
+            )
+            connection.exec_driver_sql(
+                "CREATE TRIGGER test_fail BEFORE INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION test_fail()"
+            )
+        else:
+            connection.exec_driver_sql(
+                "CREATE TRIGGER test_fail BEFORE INSERT ON tasks BEGIN SELECT RAISE(ABORT, 'test'); END"
+            )
     assert client.post(path, json=payload).status_code == 503
     assert client.get(f"/api/notes/{note['id']}").json()["state"] == "review"
     assert client.get("/api/tasks").json() == []
     with engine.begin() as connection:
-        connection.exec_driver_sql("DROP TRIGGER test_fail")
+        connection.exec_driver_sql(
+            "DROP TRIGGER test_fail ON public.tasks" if postgres else "DROP TRIGGER test_fail"
+        )
     with ThreadPoolExecutor(max_workers=2) as pool:
         outcomes = list(pool.map(lambda _: client.post(path, json=payload), range(2)))
     assert [response.status_code for response in outcomes] == [200, 200]

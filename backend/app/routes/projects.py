@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Request
 from sqlalchemy import select
 
+from ..demo import MAX_PROJECTS
 from ..errors import Problem
 from ..models import Project
-from ..repository import get, projects
+from ..repository import count, get, projects
 from ..schemas import EmptyInput, ProjectInput, ProjectOutput
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -28,13 +29,17 @@ def update_name(session, project, data):
 
 @router.get("")
 def index(request: Request) -> list[ProjectOutput]:
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         return projects(session, select(Project).order_by(Project.nameKey, Project.id))
 
 
 @router.post("", status_code=201)
 def create(data: ProjectInput, request: Request) -> ProjectOutput:
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
+        if request.app.state.demo and count(session, Project) >= MAX_PROJECTS:
+            raise Problem(
+                429, "DEMO_PROJECT_LIMIT", "This workspace has reached its project limit."
+            )
         project = Project()
         update_name(session, project, data)
         session.add(project)
@@ -44,13 +49,13 @@ def create(data: ProjectInput, request: Request) -> ProjectOutput:
 
 @router.get("/{identifier}")
 def detail(identifier: str, request: Request) -> ProjectOutput:
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         return single(session, identifier)
 
 
 @router.patch("/{identifier}")
 def edit(identifier: str, data: ProjectInput, request: Request) -> ProjectOutput:
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         project = get(session, Project, identifier)
         update_name(session, project, data)
         session.commit()
@@ -58,7 +63,7 @@ def edit(identifier: str, data: ProjectInput, request: Request) -> ProjectOutput
 
 
 def archive_state(identifier, request, archived):
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         project = get(session, Project, identifier)
         project.archived = archived
         session.commit()

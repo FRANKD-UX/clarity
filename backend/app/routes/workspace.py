@@ -1,8 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from sqlalchemy import or_, select, text
+from sqlalchemy.exc import SQLAlchemyError
 
+from ..demo import schema_version
 from ..errors import Problem
 from ..models import Note, Project, Task
 from ..repository import contains, count, notes, projects, tasks, workspace
@@ -13,26 +15,41 @@ from ..services.organiser import focus_key, task_query
 router = APIRouter(tags=["workspace"])
 
 
+@router.get("/ready", status_code=204)
+def ready() -> Response:
+    # Uvicorn accepts requests only after its lifespan migrations succeed.
+    return Response(status_code=204)
+
+
 @router.get("/health")
 def health(request: Request) -> Health:
+    app = request.app.state
     try:
-        with request.app.state.db.read() as session:
-            session.execute(select(text("1")).select_from(Note).limit(1)).all()
-    except Exception:
-        raise Problem(503, "STORAGE_UNAVAILABLE", "Local storage is unavailable.", True) from None
-    provider = request.app.state.provider
-    return Health(aiConfigured=provider.configured, provider=provider.label)
+        with app.db.default.read() as session:
+            query = (
+                select(schema_version.c.version)
+                if app.demo
+                else select(text("1")).select_from(Note).limit(1)
+            )
+            session.execute(query).all()
+    except SQLAlchemyError:
+        raise Problem(
+            503, "STORAGE_UNAVAILABLE", "Workspace storage is unavailable.", True
+        ) from None
+    return Health(
+        aiConfigured=app.config.ai_enabled and app.provider.configured, provider=app.provider.label
+    )
 
 
 @router.get("/settings")
 def settings(request: Request) -> SettingsOutput:
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         return SettingsOutput.model_validate(workspace(session))
 
 
 @router.patch("/settings")
 def update_settings(data: SettingsInput, request: Request) -> SettingsOutput:
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         record = workspace(session)
         for key, value in data.model_dump().items():
             setattr(record, key, value)
@@ -42,7 +59,7 @@ def update_settings(data: SettingsInput, request: Request) -> SettingsOutput:
 
 @router.get("/dashboard")
 def dashboard(request: Request) -> Dashboard:
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         as_of = today(workspace(session).timezone)
         opened = tasks(session, select(Task).where(Task.status == "open"))
         recent = notes(
@@ -68,7 +85,7 @@ def search(request: Request, q: Annotated[str, Query(max_length=200)] = "") -> S
     query = q.strip()
     if not query:
         return Search(notes=[], tasks=[], projects=[])
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         return Search(
             notes=notes(
                 session,

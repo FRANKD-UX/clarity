@@ -5,10 +5,13 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Request, Response
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
+from ..demo import MAX_NOTES, MAX_TASKS
 from ..errors import Problem
 from ..models import Note, Task, now
-from ..repository import assign_project, get, note_detail, notes, workspace
+from ..providers.azure import input_reservation
+from ..repository import assign_project, count, get, note_detail, notes, workspace
 from ..schemas import (
     Confirmation,
     EmptyInput,
@@ -47,6 +50,14 @@ def fields(data):
     return data.model_dump(include=set(NoteInput.model_fields))
 
 
+def check_demo_length(request, body):
+    config = request.app.state.config
+    if config.demo and len(body) > config.note_limit:
+        raise Problem(
+            422, "NOTE_LENGTH", f"Demo notes can contain at most {config.note_limit:,} characters."
+        )
+
+
 @router.get("")
 def index(
     request: Request, state: State | None = None, projectId: str | None = None
@@ -56,13 +67,20 @@ def index(
         query = query.where(Note.state == state)
     if projectId:
         query = query.where(Note.projectId == projectId)
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         return notes(session, query)
 
 
 @router.post("", status_code=201)
 def create(data: NoteInput, request: Request) -> NoteDetail:
-    with request.app.state.db.write() as session:
+    check_demo_length(request, data.body)
+    with request.state.workspace_db.write() as session:
+        if request.app.state.demo and count(session, Note) >= MAX_NOTES:
+            raise Problem(
+                429,
+                "DEMO_NOTE_LIMIT",
+                "Delete an unconfirmed note or reset this demo workspace to add another note.",
+            )
         assign_project(session, data.projectId)
         timezone = workspace(session).timezone
         values = fields(data)
@@ -75,13 +93,14 @@ def create(data: NoteInput, request: Request) -> NoteDetail:
 
 @router.get("/{identifier}")
 def detail(identifier: str, request: Request) -> NoteDetail:
-    with request.app.state.db.read() as session:
+    with request.state.workspace_db.read() as session:
         return note_detail(session, get(session, Note, identifier))
 
 
 @router.patch("/{identifier}")
 def edit(identifier: str, data: NoteEdit, request: Request) -> NoteDetail:
-    with request.app.state.db.write() as session:
+    check_demo_length(request, data.body)
+    with request.state.workspace_db.write() as session:
         note = get(session, Note, identifier)
         editable(note)
         check_revision(note, data.revision)
@@ -100,7 +119,7 @@ def edit(identifier: str, data: NoteEdit, request: Request) -> NoteDetail:
 
 @router.delete("/{identifier}", status_code=204)
 def delete(identifier: str, request: Request) -> Response:
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         note = get(session, Note, identifier)
         editable(note)
         session.delete(note)
@@ -132,11 +151,14 @@ class InferenceGuard:
 @router.post("/{identifier}/analyze")
 def analyze(identifier: str, data: Revision, request: Request) -> NoteDetail:
     app = request.app.state
-    app.inferences.claim(identifier)
+    db = request.state.workspace_db
+    guard_key = (db.schema, identifier)
+    app.inferences.claim(guard_key)
+    reservation = None
     started = monotonic()
     correlation = uuid4().hex[:12]
     try:
-        with app.db.read() as session:
+        with db.read() as session:
             note = get(session, Note, identifier)
             editable(note)
             check_revision(note, data.revision)
@@ -150,10 +172,28 @@ def analyze(identifier: str, data: Revision, request: Request) -> NoteDetail:
                 note.body, note.title, note.author, note.referenceDate, note.timezone
             )
             project_id = note.projectId
+        if not app.config.ai_enabled:
+            raise Problem(
+                503, "AI_DISABLED", "AI extraction is currently disabled. Your note is saved."
+            )
+        if app.demo:
+            if not app.provider.configured:
+                raise Problem(
+                    503,
+                    "AI_NOT_CONFIGURED",
+                    "Azure is not configured for this demo. Your note is saved.",
+                )
+            reservation = app.demo.reserve(
+                db.schema,
+                identifier,
+                input_reservation(context),
+                app.config.token_limit,
+                app.config.timeout,
+            )
         analysis = validate_analysis(
             app.provider.analyze(context), context, project_id, app.provider.model
         )
-        with app.db.write() as session:
+        with db.write() as session:
             note = get(session, Note, identifier)
             editable(note)
             check_revision(note, data.revision)
@@ -176,12 +216,17 @@ def analyze(identifier: str, data: Revision, request: Request) -> NoteDetail:
         )
         raise
     finally:
-        app.inferences.release(identifier)
+        app.inferences.release(guard_key)
+        if reservation:
+            try:
+                app.demo.release(reservation)
+            except SQLAlchemyError:
+                log.warning("Could not remove inference lease; it will expire.")
 
 
 @router.post("/{identifier}/discard-analysis")
 def discard(identifier: str, data: Revision, request: Request) -> NoteDetail:
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         note = get(session, Note, identifier)
         check_revision(note, data.revision)
         if note.state != "review":
@@ -194,7 +239,7 @@ def discard(identifier: str, data: Revision, request: Request) -> NoteDetail:
 
 @router.post("/{identifier}/confirm")
 def confirm(identifier: str, data: Confirmation, request: Request) -> NoteDetail:
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         note = get(session, Note, identifier)
         if note.state in ("processed", "archived"):
             return note_detail(session, note)
@@ -203,6 +248,12 @@ def confirm(identifier: str, data: Confirmation, request: Request) -> NoteDetail
             raise Problem(409, "INVALID_STATE", "Process this note before confirming actions.")
         originals = {action["id"]: action for action in note.analysis["candidates"]}
         selected = {selection.candidateId for selection in data.selectedActions}
+        if request.app.state.demo and count(session, Task) + len(selected) > MAX_TASKS:
+            raise Problem(
+                429,
+                "DEMO_TASK_LIMIT",
+                "Delete actions or reset this demo workspace to save more actions.",
+            )
         if len(selected) != len(data.selectedActions) or not selected <= originals.keys():
             raise Problem(
                 422, "INVALID_SELECTION", "Select each candidate at most once from this review."
@@ -231,7 +282,7 @@ def confirm(identifier: str, data: Confirmation, request: Request) -> NoteDetail
 
 
 def archive_state(identifier, request, archive):
-    with request.app.state.db.write() as session:
+    with request.state.workspace_db.write() as session:
         note = get(session, Note, identifier)
         target, source = ("archived", "processed") if archive else ("processed", "archived")
         if note.state != target:
