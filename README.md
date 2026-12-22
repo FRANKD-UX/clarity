@@ -6,6 +6,10 @@ Clarity turns notes and pasted transcripts into a reviewed plan. Azure AI Foundr
 
 ![Clarity Today on public HTTPS, populated by the three live synthetic Azure samples](docs/evidence/m6-hosted/today-desktop-1440-live-hosted.png)
 
+## Reviewer resources
+
+[Architecture](docs/architecture.md) · [Acceptance matrix](docs/acceptance.md) · [Hosted qualification](docs/m6-qualification.md) · [Live AI results](docs/evidence/m6-hosted/live-results.json) · [Sample expectations](samples/expected.md)
+
 ## Quick start: Docker
 
 Requires Docker with Compose v2. If you already have a checkout, start at `cp` from the repository root:
@@ -85,7 +89,7 @@ React, TypeScript, Vite and Tailwind power the UI. FastAPI owns validation and s
 
 SQLite remains the local default. Public-demo mode requires a dedicated PostgreSQL database with verified TLS, isolates reviewer sessions in separate schemas, and persists request/token budgets in PostgreSQL. The demo uses synthetic samples, 24-hour browser sessions, and an operator-controlled AI switch that defaults to off. [Controls and deployment](docs/m6-hosting.md).
 
-OpenCode assisted implementation, documentation, and test execution from the supplied handoff. Frank supplied the brief and approved visual benchmark; final stakeholder acceptance is pending. The [M6 evaluation](docs/m6-qualification.md#live-azure-evaluation) documents actual responses, including an omitted named-department owner and the prompt correction. The [earlier M0–M5 evaluation](docs/ai-evaluation.md) is retained as historical evidence.
+OpenCode assisted implementation, documentation, and test execution from the supplied handoff. Frank supplied the brief and approved visual benchmark; an independent stakeholder review on 22 December 2026 recommended submission after verifying one live extraction, action confirmation, completion and persistence across reload. The [M6 evaluation](docs/m6-qualification.md#live-azure-evaluation) documents actual responses, including an omitted named-department owner and the prompt correction. The [earlier M0–M5 evaluation](docs/ai-evaluation.md) is retained as historical evidence.
 
 Clarity is a local single-user workspace: its database is unencrypted, and only the current note and capture details are sent to Azure when you explicitly process it. Keep the service bound to localhost, protect the database and backup, and keep credentials out of Git and frontend configuration. The MVP does not provide transcription, team sharing or calendar integration. Future improvements could include authenticated collaboration, deduplication across notes with user control, and richer locale-aware date handling.
 
