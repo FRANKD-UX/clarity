@@ -57,7 +57,7 @@ test('review three notes, organise tasks, inspect archive and capture release ev
   await expect(page.getByLabel('Note text')).toHaveValue(/Sarah will review/)
   await shot(page, 'capture-light-desktop-1440-sample')
   await page.getByRole('button', { name: 'Save draft' }).click()
-  await expect(page).toHaveURL(/\/notes\/[\w-]+$/)
+  await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/)
   await page.reload()
   await expect(page.getByLabel('Note text')).toHaveValue(/Sarah will review/)
   await expect(page.getByLabel('Reference date')).toHaveValue('2026-12-22')
