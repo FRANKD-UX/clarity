@@ -11,6 +11,7 @@ from ..models import Note, Task, now
 from ..repository import assign_project, get, note_detail, notes, workspace
 from ..schemas import (
     Confirmation,
+    EmptyInput,
     NoteDetail,
     NoteEdit,
     NoteInput,
@@ -245,10 +246,10 @@ def archive_state(identifier, request, archive):
 
 
 @router.post("/{identifier}/archive")
-def archive(identifier: str, request: Request) -> NoteDetail:
+def archive(identifier: str, request: Request, _data: EmptyInput) -> NoteDetail:
     return archive_state(identifier, request, True)
 
 
 @router.post("/{identifier}/restore")
-def restore(identifier: str, request: Request) -> NoteDetail:
+def restore(identifier: str, request: Request, _data: EmptyInput) -> NoteDetail:
     return archive_state(identifier, request, False)

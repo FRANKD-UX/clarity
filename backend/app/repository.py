@@ -5,6 +5,10 @@ from .models import Note, Project, Settings, Task
 from .schemas import NoteDetail, NoteOutput, ProjectOutput, TaskOutput
 
 
+def contains(column, value):
+    return func.instr(func.casefold(column), value.casefold()) > 0
+
+
 def get(session, model, identifier):
     record = session.get(model, identifier)
     if record is None:

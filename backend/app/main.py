@@ -99,7 +99,7 @@ def create_app(
         yield
         database.engine.dispose()
 
-    app = FastAPI(title="Clarity", version="1.0", lifespan=lifespan)
+    app = FastAPI(title="Clarity", version="1.0", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.config = config
     app.state.db = database
     app.state.provider = provider or AzureProvider(config)
@@ -186,6 +186,14 @@ def create_app(
 
     for router in (workspace.router, notes.router, tasks.router, projects.router):
         app.include_router(router, prefix="/api")
+
+    @app.api_route(
+        "/api/{path:path}",
+        methods=["GET", "HEAD", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        include_in_schema=False,
+    )
+    def api_not_found(path: str):
+        raise HTTPException(404)
 
     dist = static or ROOT / "frontend/dist"
     if (dist / "assets").is_dir():

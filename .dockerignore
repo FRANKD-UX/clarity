@@ -1,7 +1,10 @@
 .git
 .env*
+**/.env*
 .venv
 data
+**/*.db*
+**/*.sqlite*
 **/node_modules
 **/dist
 **/__pycache__

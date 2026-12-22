@@ -5,7 +5,7 @@ from sqlalchemy import or_, select, text
 
 from ..errors import Problem
 from ..models import Note, Project, Task
-from ..repository import count, notes, projects, tasks, workspace
+from ..repository import contains, count, notes, projects, tasks, workspace
 from ..schemas import Dashboard, Health, Search, SettingsInput, SettingsOutput
 from ..services.dates import today
 from ..services.organiser import focus_key, task_query
@@ -75,9 +75,9 @@ def search(request: Request, q: Annotated[str, Query(max_length=200)] = "") -> S
                 select(Note)
                 .where(
                     or_(
-                        Note.title.icontains(query, autoescape=True),
-                        Note.body.icontains(query, autoescape=True),
-                        Note.summary.icontains(query, autoescape=True),
+                        contains(Note.title, query),
+                        contains(Note.body, query),
+                        contains(Note.summary, query),
                     )
                 )
                 .order_by(Note.updatedAt.desc(), Note.id)
@@ -87,7 +87,7 @@ def search(request: Request, q: Annotated[str, Query(max_length=200)] = "") -> S
             projects=projects(
                 session,
                 select(Project)
-                .where(Project.name.icontains(query, autoescape=True))
+                .where(contains(Project.name, query))
                 .order_by(Project.nameKey)
                 .limit(12),
             ),

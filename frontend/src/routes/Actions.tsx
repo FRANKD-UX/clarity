@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useWorkspace } from '../app/context'
 import { Empty, ErrorNotice, Loading, PageIntro, ProjectSelect } from '../components/ui'
@@ -13,7 +13,9 @@ export function Actions() {
   const [params, setParams] = useSearchParams()
   const status = params.get('status') ?? 'open'
   const value = (key: string) => params.get(key) ?? ''
-  const [q, setQ] = useState(value('q'))
+  const query = value('q')
+  const [q, setQ] = useState(query)
+  useEffect(() => { setQ(query) }, [query])
   const task = value('task')
   const apiParams = new URLSearchParams(params)
   apiParams.delete('task')
@@ -36,11 +38,11 @@ export function Actions() {
     <div className="actions-top"><div className="tabs" aria-label="Action status">{['all', 'open', 'completed'].map(item => <button className="button" aria-pressed={status === item} key={item} onClick={() => filter('status', item)}>{words(item)}</button>)}</div>
       <form className="inline-search" onSubmit={event => { event.preventDefault(); filter('q', q.trim()) }}><label className="sr-only" htmlFor="action-search">Search actions</label><input id="action-search" placeholder="Search actions…" value={q} maxLength={200} onChange={event => setQ(event.target.value)} /><button className="button" title="Search actions" aria-label="Apply action search"><Search size={17} /></button></form></div>
     <div className="filter-bar">
-      <label>Project<ProjectSelect projects={projects} value={value('project')} onChange={event => filter('project', event.target.value)} includeArchived /></label>
-      <label>Priority<select value={value('priority')} onChange={event => filter('priority', event.target.value)}><option value="">Any priority</option>{priorities.map(priority => <option key={priority} value={priority}>{words(priority)}</option>)}</select></label>
-      <label>Due<select value={value('due')} onChange={event => filter('due', event.target.value)}><option value="">Any date</option><option value="overdue">Overdue</option><option value="today">Today</option><option value="upcoming">Upcoming</option><option value="none">No date</option></select></label>
-      <label>Owner<select value={value('owner')} onChange={event => filter('owner', event.target.value)}><option value="">Any owner</option><option value="none">Unassigned</option>{ownerChoices.map(owner => <option key={owner}>{owner}</option>)}</select></label>
-      <label>Sort by<select value={value('sort') || 'due'} onChange={event => filter('sort', event.target.value)}><option value="due">Due date</option><option value="priority">Priority</option><option value="newest">Newest</option></select></label>
+      <label>Project<ProjectSelect aria-label="Project" projects={projects} value={value('project')} onChange={event => filter('project', event.target.value)} includeArchived /></label>
+      <label>Priority<select aria-label="Priority" value={value('priority')} onChange={event => filter('priority', event.target.value)}><option value="">Any priority</option>{priorities.map(priority => <option key={priority} value={priority}>{words(priority)}</option>)}</select></label>
+      <label>Due<select aria-label="Due" value={value('due')} onChange={event => filter('due', event.target.value)}><option value="">Any date</option><option value="overdue">Overdue</option><option value="today">Today</option><option value="upcoming">Upcoming</option><option value="none">No date</option></select></label>
+      <label>Owner<select aria-label="Owner" value={value('owner')} onChange={event => filter('owner', event.target.value)}><option value="">Any owner</option><option value="none">Unassigned</option>{ownerChoices.map(owner => <option key={owner}>{owner}</option>)}</select></label>
+      <label>Sort by<select aria-label="Sort by" value={value('sort') || 'due'} onChange={event => filter('sort', event.target.value)}><option value="due">Due date</option><option value="priority">Priority</option><option value="newest">Newest</option></select></label>
       <button className="button" onClick={() => { setQ(''); setParams({}) }}>Clear filters</button>
     </div>
     <ErrorNotice error={result.error} retry={result.retry} />

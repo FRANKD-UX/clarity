@@ -55,6 +55,10 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class EmptyInput(Input):
+    pass
+
+
 class SettingsInput(Input):
     displayName: Name
     theme: Theme

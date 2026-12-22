@@ -32,7 +32,7 @@ export function Settings() {
       <ErrorNotice error={error} /><div className="form-actions"><button className="button primary" disabled={busy || !values.displayName.trim() || !values.timezone.trim()}>{busy ? 'Saving…' : 'Save settings'}</button></div>
     </form>
     <section className="surface settings-panel"><h2>AI and privacy</h2><ErrorNotice error={health.error} retry={health.retry} />{!health.data && !health.error && <Loading text="Checking AI configuration…" />}
-      {health.data && <p className="callout"><strong>{health.data.aiConfigured ? 'Azure settings are present' : 'Azure AI is not configured'}</strong>{health.data.aiConfigured ? ' · Connection is checked when you process a note.' : ' · Add the approved Azure base URL, API key and deployment to the server environment, then restart Clarity.'}</p>}
+      {health.data && <p className="callout"><strong>{health.data.aiConfigured ? `${health.data.provider} settings are present` : 'Azure AI is not configured'}</strong>{health.data.aiConfigured ? ' · Connection is checked when you process a note.' : ' · Add the approved Azure base URL, API key and deployment to the server environment, then restart Clarity.'}</p>}
       <p>Your workspace is stored in a local, unencrypted SQLite database. Only the current note and its capture details are sent to the configured service when you choose Process with AI. Review all AI suggestions before saving.</p>
     </section>
   </div>

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from ..errors import Problem
 from ..models import Project
 from ..repository import get, projects
-from ..schemas import ProjectInput, ProjectOutput
+from ..schemas import EmptyInput, ProjectInput, ProjectOutput
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -66,10 +66,10 @@ def archive_state(identifier, request, archived):
 
 
 @router.post("/{identifier}/archive")
-def archive(identifier: str, request: Request) -> ProjectOutput:
+def archive(identifier: str, request: Request, _data: EmptyInput) -> ProjectOutput:
     return archive_state(identifier, request, True)
 
 
 @router.post("/{identifier}/restore")
-def restore(identifier: str, request: Request) -> ProjectOutput:
+def restore(identifier: str, request: Request, _data: EmptyInput) -> ProjectOutput:
     return archive_state(identifier, request, False)

@@ -1,5 +1,5 @@
 import { CalendarDays, FileText, Flag, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWorkspace } from '../../app/context'
 import { Confirm, Dialog, ErrorNotice, ProjectChip } from '../../components/ui'
@@ -25,8 +25,10 @@ function TaskRow({ task, compact, highlighted }: { task: Task; compact: boolean;
   const [values, setValues] = useState<Fields>(taskFields(task))
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<Task['status']>()
   const menu = useRef<HTMLDetailsElement>(null)
-  const complete = task.status === 'completed'
+  const complete = (pending ?? task.status) === 'completed'
+  useEffect(() => { setPending(undefined) }, [task.status])
   const importantDate = !!task.dueDate && task.dueDate <= today && !complete
   const DateIcon = importantDate ? Flag : CalendarDays
   const source = `/notes/${segment(task.noteId)}?source=${segment(task.id)}`
@@ -35,14 +37,19 @@ function TaskRow({ task, compact, highlighted }: { task: Task; compact: boolean;
     if (busy) return
     setBusy(true); setError(undefined)
     try { await api(`/tasks/${segment(task.id)}`, method, payload); setDialog(undefined); changed(success) }
-    catch (e) { setError(messageOf(e)) } finally { setBusy(false) }
+    catch (e) { setPending(undefined); setError(messageOf(e)) } finally { setBusy(false) }
   }
-  const toggle = () => void change('PATCH', { status: complete ? 'open' : 'completed' }, complete ? 'Action reopened' : 'Action completed')
+  function toggle() {
+    if (pending || busy) return
+    const status = complete ? 'open' : 'completed'
+    setPending(status)
+    void change('PATCH', { status }, complete ? 'Action reopened' : 'Action completed')
+  }
   function choose(next: 'edit' | 'delete') { setValues(taskFields(task)); setError(undefined); menu.current?.removeAttribute('open'); setDialog(next) }
 
   return <li className={`task-row ${compact ? 'compact' : ''} ${complete ? 'completed' : ''} ${highlighted ? 'highlighted' : ''}`}>
     <div className="task-main">
-      <input type="checkbox" aria-label={`${complete ? 'Reopen' : 'Complete'} ${task.title}`} checked={complete} disabled={busy} onChange={toggle} />
+      <input type="checkbox" aria-label={`${complete ? 'Reopen' : 'Complete'} ${task.title}`} checked={complete} disabled={busy || !!pending} onChange={toggle} />
       <div className="task-title-group"><button className="text-button task-title" onClick={() => choose('edit')} title="Edit action">{task.title}</button><ProjectChip project={projects.find(project => project.id === task.projectId)} /></div>
       {!compact && <span className="task-owner muted">{task.owner || 'Unassigned'}</span>}
       <span className={`due ${importantDate ? 'due-important' : ''}`}><DateIcon size={15} />{dueLabel(task.dueDate, today)}</span>

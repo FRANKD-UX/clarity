@@ -31,6 +31,7 @@ export function Capture({ note }: { note?: NoteDetail }) {
   const [retry, setRetry] = useState<boolean>(location.state?.retry ?? false)
   const [confirmEdit, setConfirmEdit] = useState<'save' | 'process'>()
   const health = useResource<Health>('/health')
+  const count = Array.from(draft.body).length
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline)
   const blocker = useUnsaved(dirty, afterSave)
   const focusBody = params.get('focus') === 'body' || params.has('sample')
@@ -38,7 +39,7 @@ export function Capture({ note }: { note?: NoteDetail }) {
   useEffect(() => { (focusBody ? body.current : title.current)?.focus() }, [focusBody])
 
   async function save(action: 'save' | 'process', allowed = false) {
-    if (mode) return
+    if (mode || count > 20000) return
     if (action === 'process' && !draft.body.trim()) { setError('Paste or write a note before processing.'); body.current?.focus(); return }
     if (!draft.referenceDate) { setError('Choose a reference date.'); return }
     if (record?.state === 'review' && dirty && !allowed) { setConfirmEdit(action); return }
@@ -74,23 +75,24 @@ export function Capture({ note }: { note?: NoteDetail }) {
   return <div className="editor-wrap">
     <BackLink to={note?.state === 'review' ? `/notes/${segment(note.id)}/review` : '/inbox'}>{note?.state === 'review' ? 'Back to review' : 'Back to Inbox'}</BackLink>
     <PageIntro title={record ? 'Edit note' : 'New note'} eyebrow="Capture" description="A place for loose thoughts, meeting notes and transcripts." />
-    <form className="editor surface" onSubmit={event => { event.preventDefault(); void save('process') }}>
+    <form className="editor surface" onSubmit={event => event.preventDefault()}>
       <fieldset disabled={!!mode} className="editor-fields">
         <label className="editor-title">Note title <span className="muted">· optional</span><input ref={title} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder="Untitled note" maxLength={160} /></label>
         <div className="field-grid editor-meta">
           <label>Reference date<input type="date" value={draft.referenceDate} onChange={event => setDraft({ ...draft, referenceDate: event.target.value })} required /></label>
-          <label>Project<ProjectSelect projects={projects} existing={note?.projectId} value={draft.projectId ?? ''} onChange={event => setDraft({ ...draft, projectId: event.target.value || null })} /></label>
+          <label>Project<ProjectSelect aria-label="Project" projects={projects} existing={note?.projectId} value={draft.projectId ?? ''} onChange={event => setDraft({ ...draft, projectId: event.target.value || null })} /></label>
           <label>Author <span className="muted">· optional</span><input value={draft.author} onChange={event => setDraft({ ...draft, author: event.target.value })} maxLength={100} placeholder="For “I” or “me”" /></label>
         </div>
         <div className="editor-toolbar"><label htmlFor="note-body"><FileText size={16} />Note text</label><label className="sample-control"><span className="sr-only">Load a synthetic sample</span><select value="" onChange={event => fill(event.target.value)}><option value="">Load a synthetic sample</option>{samples.map((sample, i) => <option key={sample.title} value={i + 1}>{sample.title}</option>)}</select></label></div>
-        <textarea ref={body} id="note-body" value={draft.body} onChange={event => setDraft({ ...draft, body: event.target.value })} maxLength={20000} rows={12} placeholder="Paste or write your note here…" spellCheck aria-describedby="capture-privacy" />
-        <div className="editor-foot"><small id="capture-privacy">Only this note and its capture details are sent to Azure when you choose Process with AI.</small><small>{draft.body.length.toLocaleString('en-GB')} / 20,000</small></div>
+        <textarea ref={body} id="note-body" value={draft.body} onChange={event => setDraft({ ...draft, body: event.target.value })} maxLength={40000} rows={10} placeholder="Paste or write your note here…" spellCheck aria-describedby="capture-privacy capture-count" aria-invalid={count > 20000} />
+        <div className="editor-foot"><small id="capture-privacy">Only this note and its capture details are sent to Azure when you choose Process with AI.</small><small id="capture-count">{count.toLocaleString('en-GB')} / 20,000</small></div>
+        <ErrorNotice error={count > 20000 ? 'Shorten this note to 20,000 characters before saving or processing.' : undefined} />
       </fieldset>
       {health.data?.aiConfigured === false && <p className="callout">AI is not configured. You can still capture and save drafts. <Link to="/settings">View setup guidance</Link>.</p>}
       <ErrorNotice error={error} retry={retry && !mode ? () => void save('process') : undefined} />
       {mode === 'process' && <Loading text="Reading your note…" />}
-      <div className="form-actions"><button type="button" className="button" onClick={() => void save('save')} disabled={!!mode}><Bookmark size={16} />{mode === 'save' ? 'Saving…' : 'Save draft'}</button>
-        <button className="button primary" disabled={!!mode || !draft.body.trim()}><Sparkles size={17} />{mode === 'process' ? 'Processing…' : 'Process with AI'}</button></div>
+      <div className="form-actions"><button type="button" className="button" onClick={() => void save('save')} disabled={!!mode || count > 20000}><Bookmark size={16} />{mode === 'save' ? 'Saving…' : 'Save draft'}</button>
+        <button className="button primary" type="button" onClick={() => void save('process')} disabled={!!mode || count > 20000 || !draft.body.trim()}><Sparkles size={17} />{mode === 'process' ? 'Processing…' : 'Process with AI'}</button></div>
     </form>
     {confirmEdit && <Confirm title="Replace this analysis?" text="Changing the original note discards the existing analysis. You can process the updated note again." action="Update original" onClose={() => setConfirmEdit(undefined)} onConfirm={() => void save(confirmEdit, true)} />}
     {replaceSample && <Confirm title="Replace this note text?" text="Loading the sample replaces the current editor text, title, author and reference date." action="Load sample" onClose={() => setReplaceSample(undefined)} onConfirm={() => { replaceSample.run(); setReplaceSample(undefined) }} />}

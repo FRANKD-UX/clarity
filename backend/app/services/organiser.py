@@ -3,6 +3,7 @@ from datetime import date
 from sqlalchemy import case, func, or_, select
 
 from ..models import Note, Project, Task
+from ..repository import contains
 
 PRIORITY_ORDER = case((Task.priority == "high", 0), (Task.priority == "medium", 1), else_=2)
 
@@ -53,19 +54,21 @@ def task_query(
         query = query.where(due_condition(due, as_of))
     if owner:
         query = query.where(
-            Task.owner.is_(None) if owner == "none" else func.lower(Task.owner) == owner.lower()
+            Task.owner.is_(None)
+            if owner == "none"
+            else func.casefold(Task.owner) == owner.casefold()
         )
     if q:
         matches = [
-            Task.title.icontains(q, autoescape=True),
-            Task.owner.icontains(q, autoescape=True),
+            contains(Task.title, q),
+            contains(Task.owner, q),
         ]
         if not global_search:
             query = query.outerjoin(Project, Project.id == Task.projectId)
             matches.extend(
                 [
-                    Note.title.icontains(q, autoescape=True),
-                    Project.name.icontains(q, autoescape=True),
+                    contains(Note.title, q),
+                    contains(Project.name, q),
                 ]
             )
         query = query.where(or_(*matches))

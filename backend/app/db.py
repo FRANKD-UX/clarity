@@ -8,6 +8,10 @@ from .models import Base, Settings
 SCHEMA_VERSION = 1
 
 
+def casefold(value):
+    return value.casefold() if value is not None else None
+
+
 class Database:
     def __init__(self, config):
         location = make_url(config.database)
@@ -24,6 +28,7 @@ class Database:
         @event.listens_for(self.engine, "connect")
         def configure(connection, _):
             connection.execute("PRAGMA foreign_keys=ON")
+            connection.create_function("casefold", 1, casefold, deterministic=True)
 
     def migrate(self):
         with self.engine.begin() as connection:
