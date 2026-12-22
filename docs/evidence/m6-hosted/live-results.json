@@ -1,0 +1,262 @@
+{
+  "local": false,
+  "model": "gpt-chat-latest",
+  "readyMs": 14719,
+  "results": [
+    {
+      "sample": "01-product-meeting.txt",
+      "analysis": {
+        "summary": "The product sync on 22 December confirmed that the release candidate is stable enough for QA and the landing page is already published. Sarah will review the API documentation by Friday, while Thabo must prioritise and complete integration tests by 2026-12-24. Marketing will prepare a short announcement without urgency. A team meeting on 28 December was discussed, but no additional actions were assigned.",
+        "keyPoints": [
+          "Release candidate is stable enough for QA.",
+          "Landing page is already published.",
+          "Sarah will review API documentation by Friday.",
+          "Thabo must prioritise and complete integration tests by 2026-12-24.",
+          "Marketing will prepare a short announcement with no urgency.",
+          "A team meeting on 28 December was discussed without additional assignments."
+        ],
+        "candidates": [
+          {
+            "title": "Review API documentation",
+            "kind": "explicit",
+            "sourceQuote": "Sarah will review the API documentation by Friday.",
+            "owner": "Sarah",
+            "dueDate": "2026-12-25",
+            "dueText": "by Friday",
+            "priority": "medium",
+            "flags": [],
+            "selected": true,
+            "evidence": {
+              "owner": "Sarah",
+              "deadline": "by Friday",
+              "priority": null
+            }
+          },
+          {
+            "title": "Prioritise and complete integration tests",
+            "kind": "explicit",
+            "sourceQuote": "Thabo must prioritise the integration tests and finish them by 2026-12-24.",
+            "owner": "Thabo",
+            "dueDate": "2026-12-24",
+            "dueText": "by 2026-12-24",
+            "priority": "high",
+            "flags": [],
+            "selected": true,
+            "evidence": {
+              "owner": "Thabo",
+              "deadline": "by 2026-12-24",
+              "priority": "must prioritise"
+            }
+          },
+          {
+            "title": "Prepare a short announcement",
+            "kind": "explicit",
+            "sourceQuote": "Marketing to prepare a short announcement; no rush.",
+            "owner": "Marketing",
+            "dueDate": null,
+            "dueText": null,
+            "priority": "low",
+            "flags": [],
+            "selected": true,
+            "evidence": {
+              "owner": "Marketing",
+              "deadline": null,
+              "priority": "no rush"
+            }
+          }
+        ],
+        "warnings": [],
+        "promptVersion": "clarity-extract-2",
+        "model": "gpt-chat-latest"
+      }
+    },
+    {
+      "sample": "02-voice-transcript.txt",
+      "analysis": {
+        "summary": "Frank plans to update the course outline tomorrow and send it for review. The website also needs updating, but no owner has been identified. Investigating the authentication issue next week was suggested. The login button has already been fixed, and Sarah did not take on any assignments.",
+        "keyPoints": [
+          "Frank will update the course outline tomorrow.",
+          "The updated course outline will be sent for review.",
+          "The website needs updating, but ownership is undecided.",
+          "Investigating the authentication issue next week is a tentative suggestion.",
+          "The login button issue has been resolved.",
+          "Sarah joined the call but did not volunteer for any work."
+        ],
+        "candidates": [
+          {
+            "title": "Update the course outline",
+            "kind": "explicit",
+            "sourceQuote": "I will update the course outline tomorrow, and send it for review.",
+            "owner": "Frank",
+            "dueDate": "2026-12-23",
+            "dueText": "tomorrow",
+            "priority": "medium",
+            "flags": [
+              "Owner uses the supplied author for first-person wording. Please verify."
+            ],
+            "selected": true,
+            "evidence": {
+              "owner": "I",
+              "deadline": "tomorrow",
+              "priority": null
+            }
+          },
+          {
+            "title": "Send course outline for review",
+            "kind": "explicit",
+            "sourceQuote": "I will update the course outline tomorrow, and send it for review.",
+            "owner": "Frank",
+            "dueDate": null,
+            "dueText": null,
+            "priority": "medium",
+            "flags": [
+              "Owner uses the supplied author for first-person wording. Please verify."
+            ],
+            "selected": true,
+            "evidence": {
+              "owner": "I",
+              "deadline": null,
+              "priority": null
+            }
+          },
+          {
+            "title": "Update the website",
+            "kind": "explicit",
+            "sourceQuote": "Someone needs to update the website — not sure who yet.",
+            "owner": null,
+            "dueDate": null,
+            "dueText": null,
+            "priority": "medium",
+            "flags": [
+              "Owner not specified or evidence unclear."
+            ],
+            "selected": true,
+            "evidence": {
+              "owner": null,
+              "deadline": null,
+              "priority": null
+            }
+          },
+          {
+            "title": "Investigate the authentication issue",
+            "kind": "suggested",
+            "sourceQuote": "Maybe investigate the authentication issue next week?",
+            "owner": null,
+            "dueDate": null,
+            "dueText": "next week",
+            "priority": "medium",
+            "flags": [
+              "Tentative wording — included only if you select it.",
+              "Owner not specified or evidence unclear.",
+              "Deadline cue is ambiguous, unsupported or not tied to this action."
+            ],
+            "selected": false,
+            "evidence": {
+              "owner": null,
+              "deadline": "next week",
+              "priority": null
+            }
+          }
+        ],
+        "warnings": [],
+        "promptVersion": "clarity-extract-2",
+        "model": "gpt-chat-latest"
+      }
+    },
+    {
+      "sample": "03-personal-brain-dump.txt",
+      "analysis": {
+        "summary": "A study session needs to be booked, and the security lab must be prepared urgently by tomorrow. Room availability needs to be confirmed with Sipho. Reading a new research paper is a tentative idea for later. Revision notes are complete, and the old proposal was cancelled.",
+        "keyPoints": [
+          "Study session needs booking; no date set.",
+          "Security lab preparation is urgent and due tomorrow.",
+          "Revision notes are finished.",
+          "Reading the new research paper is a tentative idea.",
+          "Room availability needs confirmation from Sipho; no date agreed.",
+          "Old proposal was cancelled; supplier's mentioned date is not a deadline."
+        ],
+        "candidates": [
+          {
+            "title": "Book a study session",
+            "kind": "explicit",
+            "sourceQuote": "Need to book a study session, no date yet.",
+            "owner": null,
+            "dueDate": null,
+            "dueText": null,
+            "priority": "medium",
+            "flags": [
+              "Owner not specified or evidence unclear."
+            ],
+            "selected": true,
+            "evidence": {
+              "owner": null,
+              "deadline": null,
+              "priority": null
+            }
+          },
+          {
+            "title": "Prepare the security lab",
+            "kind": "explicit",
+            "sourceQuote": "Urgent: prepare the security lab by tomorrow.",
+            "owner": null,
+            "dueDate": "2026-12-23",
+            "dueText": "tomorrow",
+            "priority": "high",
+            "flags": [
+              "Owner not specified or evidence unclear."
+            ],
+            "selected": true,
+            "evidence": {
+              "owner": null,
+              "deadline": "by tomorrow",
+              "priority": "Urgent"
+            }
+          },
+          {
+            "title": "Read the new research paper",
+            "kind": "suggested",
+            "sourceQuote": "Maybe read the new research paper later.",
+            "owner": null,
+            "dueDate": null,
+            "dueText": "later",
+            "priority": "medium",
+            "flags": [
+              "Tentative wording — included only if you select it.",
+              "Owner not specified or evidence unclear.",
+              "Deadline cue is ambiguous, unsupported or not tied to this action."
+            ],
+            "selected": false,
+            "evidence": {
+              "owner": null,
+              "deadline": "later",
+              "priority": null
+            }
+          },
+          {
+            "title": "Ask Sipho to confirm room availability",
+            "kind": "explicit",
+            "sourceQuote": "Ask Sipho to confirm whether the room is available (no date agreed).",
+            "owner": null,
+            "dueDate": null,
+            "dueText": null,
+            "priority": "medium",
+            "flags": [
+              "Owner not specified or evidence unclear."
+            ],
+            "selected": true,
+            "evidence": {
+              "owner": null,
+              "deadline": null,
+              "priority": null
+            }
+          }
+        ],
+        "warnings": [],
+        "promptVersion": "clarity-extract-2",
+        "model": "gpt-chat-latest"
+      }
+    }
+  ],
+  "origin": "https://clarity-organiser.onrender.com",
+  "tested_application_commit": "98189e4d16157e993452679788cbb2f5af8a5bba"
+}

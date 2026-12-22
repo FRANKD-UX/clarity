@@ -1,6 +1,6 @@
 # Clarity hosted demo runbook
 
-The M6 candidate uses one **Render Free Docker web service**, one dedicated **Neon Free PostgreSQL project**, and an existing **Azure AI Foundry** deployment. GitHub builds and tests the same source. SQLite remains the local development default; do not copy the local SQLite file into the demo.
+The public [Clarity demo](https://clarity-organiser.onrender.com) uses one **Render Free Docker web service**, one dedicated **Neon Free PostgreSQL project**, and an existing **Azure AI Foundry** deployment. GitHub builds and tests the same source. SQLite remains the local development default; do not copy the local SQLite file into the demo.
 
 ## Accounts and free plans
 
@@ -23,7 +23,7 @@ Verify the actual plans in each account before provisioning. [Render Free docume
 4. Confirm HTTPS and the service's commit in the Render Deploys view. From the frontend, after `npm ci`, run the qualification script against the verified URL (uses the real model, three deliberate sample calls):
 
    ```sh
-   CLARITY_QUALIFICATION_ORIGIN=https://your-verified-service.onrender.com \
+   CLARITY_QUALIFICATION_ORIGIN=https://clarity-organiser.onrender.com \
    CLARITY_QUALIFICATION_DIR=/absolute/path/to/synthetic-evidence \
    node scripts/qualify-demo.mjs
    ```

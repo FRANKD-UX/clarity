@@ -1,0 +1,10 @@
+{
+  "url": "https://clarity-organiser.onrender.com",
+  "lastPlannedUserTrafficAt": "2026-12-22T15:37:28Z",
+  "scheduledIdleSeconds": 970,
+  "browserNavigationStartedAt": "2026-12-22T15:53:48.037Z",
+  "renderWorkerStartedAt": "2026-12-22T15:54:18.509456714Z",
+  "freshReviewerWorkspaceReadyMs": 39264,
+  "renderEdgeRobotsProbeConfirmedSpinDown": false,
+  "verification": "No keep-alive traffic. The edge probe did not confirm spin-down. Render application logs showed a new instance start after the browser navigation began."
+}

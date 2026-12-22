@@ -2,9 +2,9 @@
 
 Clarity turns notes and pasted transcripts into a reviewed plan. Azure AI Foundry proposes a short summary and evidence-linked actions. You decide what to save, then manage actions from different notes in one workspace.
 
-![Clarity Today on desktop, populated by the deterministic browser verification fixture](docs/evidence/screenshots/today-light-desktop-1440-fixture.png)
+**[Open the live Clarity demo](https://clarity-organiser.onrender.com).** No sign-in or API key is required. Open a synthetic note in Inbox, choose **Process with AI**, review the suggestions and save your actions. The Free service may take about a minute to wake after idle. Use synthetic notes only; the isolated reviewer session expires after 24 hours and AI requests are bounded. See the [hosted evidence](docs/m6-qualification.md) and [hosting runbook](docs/m6-hosting.md).
 
-**Public demo: deployment pending.** The M6 candidate has passed live Azure extraction on all three synthetic notes through the local HTTPS browser and PostgreSQL. Render and Neon still require account authorisation. See the [M6 status and evidence](docs/m6-qualification.md) and [hosting runbook](docs/m6-hosting.md). The screenshot above uses a test-only provider; the normal application does not.
+![Clarity Today on public HTTPS, populated by the three live synthetic Azure samples](docs/evidence/m6-hosted/today-desktop-1440-live-hosted.png)
 
 ## Quick start: Docker
 

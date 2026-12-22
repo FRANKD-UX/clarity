@@ -1,5 +1,7 @@
 # Acceptance and delivery evidence
 
+> Historical M0–M5 baseline. See the [current M6 public release acceptance](m6-qualification.md) for the live Azure results and the current A01–A30 decisions.
+
 **Status: NOT READY.** Azure AI Foundry returned `DeploymentNotFound` for the authorised `DeepSeek-V4-Pro` configuration. The local application is available for stakeholder inspection, but there was no real model answer, three-note live evaluation or observed model mistake. The tests below inject a provider only at the inference boundary and exercise the real application, API and SQLite storage. Test data and outputs are synthetic. No public app was deployed and no submission was made.
 
 Public source: [FRANKD-UX/clarity](https://github.com/FRANKD-UX/clarity), branch `main`; use `git rev-parse HEAD` for the exact revision of this handoff and [Actions](https://github.com/FRANKD-UX/clarity/actions) for CI by revision. Review machine: `~/RiderProjects/clarity`, at [localhost:8180](http://127.0.0.1:8180) because 8080 was occupied. See [README](../README.md) for exact Docker and native commands. Health with no key is `{"storage":"ok","aiConfigured":false,"provider":"Azure AI Foundry"}`. Stop the reviewer container with `CLARITY_PORT=8180 docker compose down` from the repository root.
