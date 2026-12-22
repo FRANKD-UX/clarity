@@ -1,0 +1,25 @@
+name: Clarity public HTTPS smoke
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/hosted-smoke.yml
+
+permissions:
+  contents: read
+
+jobs:
+  public-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Verify the public service from GitHub's hosted runner
+        env:
+          ORIGIN: https://clarity-organiser.onrender.com
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 2 --retry-all-errors --max-time 55 "$ORIGIN/api/health" \
+            | jq -e '.storage == "ok" and .aiConfigured == true' >/dev/null
+          [ "$(curl -fsS -o /dev/null -w '%{http_code}' "$ORIGIN/api/ready")" = '204' ]
+          curl -fsS "$ORIGIN/notes/new" | grep -F '<title>Clarity'

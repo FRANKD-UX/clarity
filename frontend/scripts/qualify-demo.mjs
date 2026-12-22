@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { chromium, expect } from '@playwright/test'
+import { chromium, expect as playwrightExpect } from '@playwright/test'
 
 const site = new URL(process.env.CLARITY_QUALIFICATION_ORIGIN)
 if (site.protocol !== 'https:' || site.username || site.password || site.pathname !== '/' || site.search || site.hash) {
@@ -11,6 +11,7 @@ const origin = site.origin
 const local = site.hostname === 'localhost'
 const output = process.env.CLARITY_QUALIFICATION_DIR
 const model = process.env.CLARITY_QUALIFICATION_MODEL ?? 'gpt-chat-latest'
+const expect = playwrightExpect.configure({ timeout: 25000 })
 if (!output) throw new Error('Set CLARITY_QUALIFICATION_DIR to an evidence directory.')
 await mkdir(output, { recursive: true })
 
@@ -18,6 +19,7 @@ const browser = await chromium.launch({ executablePath: process.env.CLARITY_BROW
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: local, colorScheme: 'light' })
 const separate = await browser.newContext({ ignoreHTTPSErrors: local })
 const page = await context.newPage()
+page.setDefaultTimeout(30000)
 const issues = []
 const results = []
 const headers = { Origin: origin }
